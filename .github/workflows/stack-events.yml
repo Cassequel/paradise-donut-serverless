@@ -26,3 +26,8 @@ jobs:
           --max-items 35
           --query 'StackEvents[].{Time:Timestamp,Resource:LogicalResourceId,Status:ResourceStatus,Reason:ResourceStatusReason}'
           --output json
+      - name: Check deployed Lambda configuration
+        shell: bash
+        run: |
+          FUNCTION_NAME=$(aws cloudformation describe-stack-events --stack-name pdc-sam-stack --query "StackEvents[?LogicalResourceId=='GetStoreItemsFunction'] | [0].PhysicalResourceId" --output text)
+          aws lambda get-function-configuration --function-name "$FUNCTION_NAME" --query '{Runtime:Runtime,Handler:Handler,LastUpdateStatus:LastUpdateStatus}' --output json
