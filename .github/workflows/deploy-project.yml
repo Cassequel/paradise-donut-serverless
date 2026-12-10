@@ -1,0 +1,60 @@
+name: Deploy reviewed project changes
+on:
+  workflow_dispatch:
+    inputs:
+      change_set_arn:
+        description: ARN from the Preview SAM deployment workflow
+        required: true
+        type: string
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure temporary AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::641892070186:role/PDC-GitHub-Actions
+          aws-region: us-east-1
+      - name: Inspect change set before deployment
+        env:
+          CHANGE_SET_ARN: ${{ inputs.change_set_arn }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws cloudformation describe-change-set --stack-name pdc-sam-stack --change-set-name "$CHANGE_SET_ARN" > change-set.json
+          python - <<'PY'
+          import json
+          with open("change-set.json", encoding="utf-8") as f:
+              data = json.load(f)
+          if data.get("StackName") != "pdc-sam-stack" or data.get("Status") != "CREATE_COMPLETE" or data.get("ExecutionStatus") != "AVAILABLE":
+              raise SystemExit("Change set is not available for the expected stack.")
+          changes = data.get("Changes", [])
+          if not changes:
+              raise SystemExit("Change set contains no changes.")
+          for entry in changes:
+              change = entry.get("ResourceChange", {})
+              resource = change.get("LogicalResourceId")
+              action = change.get("Action")
+              replacement = change.get("Replacement")
+              print(f"{resource}: {action}, replacement={replacement}")
+              if resource not in {"GetStoreItemsFunction", "StoreApi"} or action != "Modify" or replacement != "False":
+                  raise SystemExit("Unexpected change detected. Review the change set in CloudFormation.")
+          PY
+      - name: Execute reviewed change set
+        env:
+          CHANGE_SET_ARN: ${{ inputs.change_set_arn }}
+        run: aws cloudformation execute-change-set --stack-name pdc-sam-stack --change-set-name "$CHANGE_SET_ARN"
+      - name: Wait for stack update
+        run: aws cloudformation wait stack-update-complete --stack-name pdc-sam-stack
+      - name: Check store APIs
+        shell: bash
+        run: |
+          set -euo pipefail
+          for store in provo kyoto; do
+            curl --fail --silent --show-error "https://gbwh0xnh8i.execute-api.us-east-1.amazonaws.com/items?store=$store" | python -c 'import json,sys; data=json.load(sys.stdin); assert data.get("store") == sys.argv[1] and isinstance(data.get("items"),list); print(sys.argv[1], "items:", len(data["items"]))' "$store"
+          done
