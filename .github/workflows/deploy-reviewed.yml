@@ -18,6 +18,6 @@ jobs:
       - name: Execute the reviewed change set
         run: >-
           aws cloudformation execute-change-set
-          --change-set-name arn:aws:cloudformation:us-east-1:641892070186:changeSet/samcli-deploy1796875250/a5d83212-8036-44ef-8859-e57f8b4cf921
+          --change-set-name arn:aws:cloudformation:us-east-1:641892070186:changeSet/samcli-deploy1796876204/aff517b6-4c2c-406f-9d5b-a9a3942f8fc6
       - name: Wait for stack update
         run: aws cloudformation wait stack-update-complete --stack-name pdc-sam-stack
