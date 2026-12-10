@@ -31,3 +31,5 @@ jobs:
         run: |
           FUNCTION_NAME=$(aws cloudformation describe-stack-events --stack-name pdc-sam-stack --query "StackEvents[?LogicalResourceId=='GetStoreItemsFunction'] | [0].PhysicalResourceId" --output text)
           aws lambda get-function-configuration --function-name "$FUNCTION_NAME" --query '{Runtime:Runtime,Handler:Handler,LastUpdateStatus:LastUpdateStatus}' --output json
+      - name: Check Kyoto API
+        run: curl --silent --show-error --fail-with-body 'https://gbwh0xnh8i.execute-api.us-east-1.amazonaws.com/items?store=kyoto'
