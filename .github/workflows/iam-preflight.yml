@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - .github/workflows/iam-preflight.yml
+      - .github/scripts/iam_preflight.py
   workflow_dispatch:
 
 permissions:
