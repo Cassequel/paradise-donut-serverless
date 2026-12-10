@@ -101,8 +101,8 @@ Resources:
   GetStoreItemsFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: s3://aws-sam-cli-managed-default-samclisourcebucket-egtdad8nb8do/GetStoreItemsFuncLambda.zip
-      Handler: lambda_function.lambda_handler
+      CodeUri: lambda/
+      Handler: GetStoreItemsFuncLambda.lambda_handler
       Runtime: python3.12
       MemorySize: 256
       Environment:
