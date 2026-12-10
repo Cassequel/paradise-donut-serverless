@@ -25,3 +25,5 @@ jobs:
           --change-set-name arn:aws:cloudformation:us-east-1:641892070186:changeSet/samcli-deploy1796874145/c15d39bf-cdc7-4fd8-b4d6-3543f57c0071
           --query 'Changes[].ResourceChange.{Resource:LogicalResourceId,Action:Action,Replacement:Replacement,Details:Details}'
           --output json
+      - name: Inspect project stack outputs
+        run: aws cloudformation describe-stacks --stack-name pdc-sam-stack --query 'Stacks[0].Outputs' --output json
