@@ -33,3 +33,5 @@ jobs:
           aws lambda get-function-configuration --function-name "$FUNCTION_NAME" --query '{Runtime:Runtime,Handler:Handler,LastUpdateStatus:LastUpdateStatus}' --output json
       - name: Check Kyoto API
         run: curl --silent --show-error --fail-with-body 'https://gbwh0xnh8i.execute-api.us-east-1.amazonaws.com/items?store=kyoto'
+      - name: Check Provo API
+        run: curl --silent --show-error --fail-with-body 'https://gbwh0xnh8i.execute-api.us-east-1.amazonaws.com/items?store=provo'
