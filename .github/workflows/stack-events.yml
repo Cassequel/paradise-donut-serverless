@@ -26,9 +26,3 @@ jobs:
           --max-items 35
           --query 'StackEvents[].{Time:Timestamp,Resource:LogicalResourceId,Status:ResourceStatus,Reason:ResourceStatusReason}'
           --output json
-      - name: Inspect Lambda configuration after rollback
-        run: >-
-          aws lambda get-function-configuration
-          --function-name pdc-sam-stack-GetStoreItemsFunction-jcJk3cnedV05
-          --query '{Runtime:Runtime,Handler:Handler,LastUpdateStatus:LastUpdateStatus}'
-          --output json
