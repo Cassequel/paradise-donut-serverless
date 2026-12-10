@@ -22,8 +22,8 @@ jobs:
       - name: Inspect preview details
         run: >-
           aws cloudformation describe-change-set
-          --change-set-name arn:aws:cloudformation:us-east-1:641892070186:changeSet/samcli-deploy1796874145/c15d39bf-cdc7-4fd8-b4d6-3543f57c0071
-          --query 'Changes[].ResourceChange.{Resource:LogicalResourceId,Action:Action,Replacement:Replacement,Details:Details}'
+          --change-set-name arn:aws:cloudformation:us-east-1:641892070186:changeSet/samcli-deploy1796876204/aff517b6-4c2c-406f-9d5b-a9a3942f8fc6
+          --query '{Status:Status,ExecutionStatus:ExecutionStatus,Changes:Changes[].ResourceChange.{Resource:LogicalResourceId,Action:Action,Replacement:Replacement,Details:Details}}'
           --output json
       - name: Inspect project stack outputs
         run: aws cloudformation describe-stacks --stack-name pdc-sam-stack --query 'Stacks[0].Outputs' --output json
