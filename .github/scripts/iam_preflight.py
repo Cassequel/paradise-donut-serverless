@@ -29,7 +29,8 @@ print("CloudFormation service role:", stack.get("RoleARN", "None (uses caller cr
 
 tests = [
     ("cloudformation:CreateChangeSet", stack["StackId"]),
-    ("cloudformation:CreateChangeSet", f"arn:aws:cloudformation:{REGION}:aws:transform/Serverless-2016-10-31"),
+    ("cloudformation:GetTemplateSummary", stack["StackId"]),
+    ("cloudformation:DeleteChangeSet", stack["StackId"]),
     ("cloudformation:DescribeChangeSet", stack["StackId"]),
     ("cloudformation:ExecuteChangeSet", stack["StackId"]),
     ("cloudformation:DescribeStacks", stack["StackId"]),
@@ -40,6 +41,7 @@ tests = [
     ("s3:GetObject", f"arn:aws:s3:::{BUCKET}/pdc-github-actions/preflight.zip"),
     ("s3:PutObject", f"arn:aws:s3:::{BUCKET}/pdc-github-actions/preflight.zip"),
     ("s3:GetBucketLocation", f"arn:aws:s3:::{BUCKET}"),
+    ("s3:ListBucket", f"arn:aws:s3:::{BUCKET}"),
     ("iam:GetRole", EXEC_ROLE),
     ("iam:PassRole", EXEC_ROLE),
     ("lambda:GetFunction", fn),
