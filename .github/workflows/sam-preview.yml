@@ -29,6 +29,10 @@ jobs:
           aws-region: us-east-1
       - name: Check Lambda execution role access
         run: aws iam get-role --role-name pdc-sam-stack-GetStoreItemsFunctionRole-abEXDS6w3wgp --query Role.Arn --output text
+      - name: Verify CloudFront and rollback package access
+        run: |
+          aws cloudfront get-distribution --id EK1Y213D2VS76 --query 'Distribution.Status' --output text
+          aws s3api head-object --bucket aws-sam-cli-managed-default-samclisourcebucket-egtdad8nb8do --key GetStoreItemsFuncLambda.zip --query ContentLength --output text
       - name: Build SAM application
         run: sam build
       - name: Create CloudFormation change set without deploying
