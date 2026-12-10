@@ -1,0 +1,138 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Paradise Donut Company Serverless Stack (S3, CloudFront, API Gateway,
+  Lambda, DynamoDB)
+Resources:
+  StoreItemsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: PDCStoreItems-SAM
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+      - AttributeName: store_id
+        AttributeType: S
+      - AttributeName: item_id
+        AttributeType: S
+      KeySchema:
+      - AttributeName: store_id
+        KeyType: HASH
+      - AttributeName: item_id
+        KeyType: RANGE
+    Metadata:
+      SamResourceId: StoreItemsTable
+  WebsiteBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: false
+        BlockPublicPolicy: false
+        IgnorePublicAcls: false
+        RestrictPublicBuckets: false
+      WebsiteConfiguration:
+        IndexDocument: index.html
+    Metadata:
+      SamResourceId: WebsiteBucket
+  WebsiteBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket:
+        Ref: WebsiteBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Sid: PublicReadGetObject
+          Effect: Allow
+          Principal: '*'
+          Action: s3:GetObject
+          Resource:
+            Fn::Sub: ${WebsiteBucket.Arn}/*
+    Metadata:
+      SamResourceId: WebsiteBucketPolicy
+  WebsiteCloudFront:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        DefaultRootObject: index.html
+        Aliases:
+          - pdc.aidenswanson.com
+        ViewerCertificate:
+          AcmCertificateArn: arn:aws:acm:us-east-1:641892070186:certificate/5fe1bf80-0553-47c9-a355-481a8fa57a5a
+          SslSupportMethod: sni-only
+          MinimumProtocolVersion: TLSv1.2_2021
+        Origins:
+        - Id: S3WebsiteOrigin
+          DomainName:
+            Fn::Select:
+            - 2
+            - Fn::Split:
+              - /
+              - Fn::GetAtt:
+                - WebsiteBucket
+                - WebsiteURL
+          CustomOriginConfig:
+            OriginProtocolPolicy: http-only
+        DefaultCacheBehavior:
+          TargetOriginId: S3WebsiteOrigin
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods:
+          - GET
+          - HEAD
+          CachedMethods:
+          - GET
+          - HEAD
+          ForwardedValues:
+            QueryString: false
+    Metadata:
+      SamResourceId: WebsiteCloudFront
+  StoreApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins:
+        - '*'
+        AllowMethods:
+        - GET
+        - OPTIONS
+        AllowHeaders:
+        - Content-Type
+    Metadata:
+      SamResourceId: StoreApi
+  GetStoreItemsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: s3://aws-sam-cli-managed-default-samclisourcebucket-egtdad8nb8do/GetStoreItemsFuncLambda.zip
+      Handler: lambda_function.lambda_handler
+      Runtime: python3.12
+      MemorySize: 256
+      Environment:
+        Variables:
+          TABLE_NAME:
+            Ref: StoreItemsTable
+      Policies:
+      - DynamoDBReadPolicy:
+          TableName:
+            Ref: StoreItemsTable
+      Events:
+        GetItemsApi:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: StoreApi
+            Path: /items
+            Method: GET
+    Metadata:
+      SamResourceId: GetStoreItemsFunction
+Outputs:
+  CloudFrontURL:
+    Description: CloudFront HTTPS URL
+    Value:
+      Fn::Sub: https://${WebsiteCloudFront.DomainName}
+  ApiInvokeURL:
+    Description: API Gateway GET /items Endpoint
+    Value:
+      Fn::Sub: https://${StoreApi}.execute-api.${AWS::Region}.amazonaws.com/items
+  DynamoDBTableName:
+    Description: DynamoDB Table Name
+    Value:
+      Ref: StoreItemsTable

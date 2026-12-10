@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PDC Store Menu</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #fbf6ef;
+      color: #2b2118;
+    }
+    header {
+      background: #6b3e26;
+      color: #fff;
+      padding: 24px 16px;
+      text-align: center;
+    }
+    header h1 { margin: 0 0 6px; font-size: 1.8rem; }
+    header p { margin: 0; opacity: 0.85; }
+    main {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+    #status { text-align: center; color: #6b5a4b; min-height: 1.5em; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 20px;
+      margin-top: 16px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+    .card img {
+      width: 100%;
+      height: 180px;
+      object-fit: cover;
+      display: block;
+      background: #eee;
+    }
+    .card .info { padding: 14px 16px 18px; }
+    .card h2 { margin: 0 0 8px; font-size: 1.15rem; }
+    .price { font-weight: bold; color: #b5532a; }
+    .rating { color: #6b5a4b; font-size: 0.95rem; margin-left: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 id="storeName">PDC Store Menu</h1>
+  </header>
+
+  <main>
+    <div id="status">Loading...</div>
+    <div id="items" class="grid"></div>
+  </main>
+
+  <script>
+    // ---- SETTINGS ----
+    // Paste your API Gateway URL here after the -SAM stack is deployed.
+    // Example: https://abc123.execute-api.us-east-1.amazonaws.com/prod/items
+    const API_URL = "https://gbwh0xnh8i.execute-api.us-east-1.amazonaws.com/items";
+
+    // Used only while API_URL is still the placeholder, so the page can be tested alone.
+    const SAMPLE_DATA = {
+      kyoto: [
+        { name: "Glazed", price: 2.5, rating: 4.6, imageUrl: "images/kyoto-glazed.jpeg" },
+        { name: "Matcha", price: 3.25, rating: 4.8, imageUrl: "images/kyoto-matcha.jpeg" },
+        { name: "Black Sesame", price: 3.5, rating: 4.4, imageUrl: "images/kyoto-black-sesame.jpeg" },
+        { name: "Strawberry Sakura", price: 3.25, rating: 4.7, imageUrl: "images/kyoto-sakura.jpeg" },
+        { name: "Red Bean", price: 3.0, rating: 4.3, imageUrl: "images/kyoto-red-bean.jpeg" },
+        { name: "Honey Cruller", price: 2.75, rating: 4.5, imageUrl: "images/kyoto-honey-cruller.jpeg" }
+      ],
+      provo: [
+        { name: "Glazed", price: 2.5, rating: 4.5, imageUrl: "images/provo-glazed.jpeg" },
+        { name: "Maple Bar", price: 3.0, rating: 4.7, imageUrl: "images/provo-maple-bar.jpeg" },
+        { name: "Boston Cream", price: 3.5, rating: 4.9, imageUrl: "images/provo-boston-cream.jpeg" },
+        { name: "Chocolate Frosted", price: 2.75, rating: 4.4, imageUrl: "images/provo-chocolate.jpeg" },
+        { name: "Blueberry Cake", price: 3.0, rating: 4.2, imageUrl: "images/provo-blueberry.jpeg" },
+        { name: "Sprinkle", price: 2.25, rating: 4.1, imageUrl: "images/provo-sprinkle.jpeg" }
+      ]
+    };
+
+    // Lambda should return plain values, but this unwraps DynamoDB's raw format
+    // like {"S": "Glazed"} in case it comes back that way.
+    function plain(value) {
+      if (value && typeof value === "object") {
+        if ("S" in value) return value.S;
+        if ("N" in value) return Number(value.N);
+      }
+      return value;
+    }
+
+    function normalize(item) {
+      return {
+        name: plain(item.name),
+        price: plain(item.price),
+        rating: plain(item.rating),
+        imageUrl: plain(item.imageUrl)
+      };
+    }
+
+    function showItems(store, items) {
+      const grid = document.getElementById("items");
+      grid.innerHTML = "";
+      items.map(normalize).forEach(function (item) {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML =
+          '<img src="' + item.imageUrl + '" alt="' + item.name + '">' +
+          '<div class="info">' +
+            '<h2>' + item.name + '</h2>' +
+            '<span class="price">$' + Number(item.price).toFixed(2) + '</span>' +
+            '<span class="rating">★ ' + item.rating + '</span>' +
+          '</div>';
+        grid.appendChild(card);
+      });
+      document.getElementById("status").textContent =
+        items.length + " items at " + store;
+    }
+
+    async function loadStore() {
+      const params = new URLSearchParams(window.location.search);
+      const store = (params.get("store") || "kyoto").toLowerCase();
+      document.getElementById("storeName").textContent =
+        "PDC " + store.charAt(0).toUpperCase() + store.slice(1) + " Menu";
+      document.getElementById("status").textContent = "Loading...";
+
+      try {
+        if (API_URL === "REPLACE_WITH_API_URL") {
+          // Testing mode: sample data, no AWS needed.
+          const items = SAMPLE_DATA[store] || [];
+          showItems(store, items);
+          return;
+        }
+
+        const response = await fetch(API_URL + "?store=" + encodeURIComponent(store));
+        if (!response.ok) throw new Error("API returned " + response.status);
+        const data = await response.json();
+        const items = Array.isArray(data) ? data : (data.items || []);
+        showItems(store, items);
+      } catch (err) {
+        document.getElementById("status").textContent =
+          "Could not load items: " + err.message;
+      }
+    }
+
+    loadStore();
+  </script>
+</body>
+</html>
