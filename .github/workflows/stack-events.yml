@@ -35,3 +35,9 @@ jobs:
         run: curl --silent --show-error --fail-with-body 'https://gbwh0xnh8i.execute-api.us-east-1.amazonaws.com/items?store=kyoto'
       - name: Check Provo API
         run: curl --silent --show-error --fail-with-body 'https://gbwh0xnh8i.execute-api.us-east-1.amazonaws.com/items?store=provo'
+      - name: Identify CloudFront distribution
+        run: >-
+          aws cloudformation describe-stack-events
+          --stack-name pdc-sam-stack
+          --query "StackEvents[?LogicalResourceId=='WebsiteCloudFront'] | [0].PhysicalResourceId"
+          --output text
