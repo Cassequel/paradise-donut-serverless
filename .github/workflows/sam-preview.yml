@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - .github/workflows/sam-preview.yml
+      - lambda/**
+      - template.yaml
 
 permissions:
   id-token: write
