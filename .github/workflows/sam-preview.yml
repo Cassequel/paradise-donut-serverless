@@ -1,6 +1,10 @@
 name: Preview SAM deployment
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/sam-preview.yml
 
 permissions:
   id-token: write
@@ -23,6 +27,8 @@ jobs:
         with:
           role-to-assume: arn:aws:iam::641892070186:role/PDC-GitHub-Actions
           aws-region: us-east-1
+      - name: Check Lambda execution role access
+        run: aws iam get-role --role-name pdc-sam-stack-GetStoreItemsFunctionRole-abEXDS6w3wgp --query Role.Arn --output text
       - name: Build SAM application
         run: sam build
       - name: Create CloudFormation change set without deploying
