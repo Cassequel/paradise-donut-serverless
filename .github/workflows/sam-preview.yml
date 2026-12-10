@@ -1,0 +1,37 @@
+name: Preview SAM deployment
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Set up AWS SAM
+        uses: aws-actions/setup-sam@v2
+      - name: Configure temporary AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::641892070186:role/PDC-GitHub-Actions
+          aws-region: us-east-1
+      - name: Build SAM application
+        run: sam build
+      - name: Create CloudFormation change set without deploying
+        run: >-
+          sam deploy
+          --stack-name pdc-sam-stack
+          --region us-east-1
+          --s3-bucket aws-sam-cli-managed-default-samclisourcebucket-egtdad8nb8do
+          --s3-prefix pdc-github-actions
+          --capabilities CAPABILITY_IAM
+          --no-execute-changeset
+          --no-fail-on-empty-changeset
