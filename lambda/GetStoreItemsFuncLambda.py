@@ -41,6 +41,7 @@ def lambda_handler(event, context):
         response = table.query(
             KeyConditionExpression=Key("store_id").eq(store)
         )
+        logger.info("Store items query completed")
 
         return {
             "statusCode": 200,
