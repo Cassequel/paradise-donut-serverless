@@ -1,0 +1,23 @@
+name: Deploy reviewed SAM change set
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure temporary AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::641892070186:role/PDC-GitHub-Actions
+          aws-region: us-east-1
+      - name: Execute the reviewed change set
+        run: >-
+          aws cloudformation execute-change-set
+          --change-set-name arn:aws:cloudformation:us-east-1:641892070186:changeSet/samcli-deploy1796874145/c15d39bf-cdc7-4fd8-b4d6-3543f57c0071
+      - name: Wait for stack update
+        run: aws cloudformation wait stack-update-complete --stack-name pdc-sam-stack
